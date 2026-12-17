@@ -73,29 +73,41 @@ output switches away from your Nothing device.
 DEVICE SUPPORT & HARDWARE TESTING STATUS
 ========================================================================
 - Nothing Headphone (1) — TESTED ON MACOS
-  Verified on real hardware (Apple Silicon Mac running macOS):
-  * Bluetooth RFCOMM: battery, firmware, ANC / Transparency / Off,
-    ANC levels (High / Mid / Low / Adaptive), Wear Detect, Low Latency.
-  * Core Audio Process Tap 8-band system EQ (6 community presets plus
-    custom 8-band PEQ, automatic clip-free preamp, Equalizer APO .txt
-    export): verified for YouTube lip sync, headphone power off/on,
-    Mac sleep/wake, and voice calls.
-  * Note: A continuous 30+ minute listening session has not been
-    formally verified yet. While EQ is active, 30-second DSP stability
-    counters (underruns, overruns, trims, ring fill) are logged to
-    ~/Library/Logs/NothingAudioHub/log.txt.
-  * In USB-C audio mode on Headphone (1), Bluetooth hardware controls
-    are inactive on the headphone while macOS system EQ can still run.
+  Includes 6 built-in presets (including 06 GAME, MRSOLDZ.STUDIO's own
+  tuning based on the HARMAN (1) preset).
+
+  Verified by hand on real hardware (Apple Silicon Mac running macOS):
+  * Bluetooth RFCOMM controls: battery, firmware, ANC / Transparency /
+    Off, ANC levels (High / Mid / Low / Adaptive), Wear Detect, and
+    Low Latency.
+  * Core Audio Process Tap 8-band system EQ.
+  * YouTube lip sync.
+  * Headphone power off/on.
+  * Mac sleep/wake.
+  * Voice call handling.
+
+  Included, not formally tested:
+  * Equalizer APO .txt export.
+  * Custom user presets (save, load, delete).
+  * Launch at Login.
+  * Continuous 30+ minute listening sessions (while EQ is active,
+    30-second DSP stability counters — underruns, overruns, trims, and
+    ring fill — are logged to ~/Library/Logs/NothingAudioHub/log.txt).
+
+  Note: In USB-C audio mode on Headphone (1), Bluetooth hardware
+  controls are inactive on the headphone while macOS system EQ can
+  still run.
 
 - Nothing Headphone (1) Pro — BETA (NOT TESTED ON REAL HARDWARE)
-  Acoustic baseline, 5 community presets, and RFCOMM/BLE/Flat-EQ-switch
-  protocol handling are implemented and unit-tested, but have not yet
-  been tested on physical Headphone (1) Pro hardware on macOS.
+  Stock response baseline, 5 built-in presets, and RFCOMM/BLE/
+  Flat-EQ-switch protocol handling are implemented and unit-tested,
+  but have not yet been tested on physical Headphone (1) Pro hardware
+  on macOS.
 
 - Nothing Ear (3) — UNTESTED (NOT TESTED ON REAL HARDWARE)
-  Acoustic baseline, 5 community presets, and RFCOMM protocol handling
-  are implemented and unit-tested, but have not yet been tested on
-  physical Ear (3) hardware on macOS.
+  Stock response baseline, 5 built-in presets, and RFCOMM protocol
+  handling are implemented and unit-tested, but have not yet been
+  tested on physical Ear (3) hardware on macOS.
 
 ========================================================================
 UNINSTALL
@@ -119,9 +131,11 @@ MRSOLDZ.STUDIO. It is not affiliated with, endorsed by, or sponsored by
 Nothing Technology Limited. "Nothing", "Headphone (1)", "Headphone (1)
 Pro", and "Ear (3)" are trademarks of their respective owners.
 
-Acoustic baselines and community presets are derived from SoundGuys
-B&K 5128 lab measurements. Diagnostic logs intentionally exclude
-Bluetooth MAC addresses and local user paths.
+Stock response baselines and built-in presets come from the project's
+acoustic profiles (with stock response baselines derived from SoundGuys
+B&K 5128 measurements). 06 GAME is MRSOLDZ.STUDIO's own tuning based on
+the HARMAN (1) preset. Diagnostic logs intentionally exclude Bluetooth
+MAC addresses and local user paths.
 
 ========================================================================
 SUPPORT
