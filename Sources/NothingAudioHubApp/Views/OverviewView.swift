@@ -18,7 +18,7 @@ struct OverviewView: View {
         VStack(spacing: 10) {
             headerBar
 
-            ScrollView(.vertical, showsIndicators: false) {
+            ScrollView(.vertical, showsIndicators: true) {
                 VStack(spacing: 10) {
                     activeNoticeBanner
                     batteryCard
@@ -39,13 +39,13 @@ struct OverviewView: View {
 
     private var headerBar: some View {
         VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 2) {
                     DotMatrixText(
-                        text: "NOTHING HUB",
-                        dotSize: 1.9,
-                        dotSpacing: 0.9,
-                        charSpacing: 3.0,
+                        text: "NOTHING AUDIO HUB",
+                        dotSize: 1.45,
+                        dotSpacing: 0.70,
+                        charSpacing: 2.2,
                         foreground: palette.primaryText.color,
                         accessibilityText: "Nothing Audio Hub"
                     )
@@ -54,7 +54,7 @@ struct OverviewView: View {
                         .foregroundStyle(palette.secondaryText.color)
                 }
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 statusPill
 
@@ -63,18 +63,30 @@ struct OverviewView: View {
                 } label: {
                     Image(systemName: controller.isProbingBluetooth ? "arrow.triangle.2.circlepath" : "arrow.clockwise")
                         .font(.system(size: 11, weight: .semibold))
-                        .frame(width: 24, height: 24)
                 }
-                .buttonStyle(PillButtonStyle(palette: palette, isActive: false))
+                .buttonStyle(PillButtonStyle(
+                    palette: palette,
+                    isActive: false,
+                    horizontalPadding: 0,
+                    verticalPadding: 0,
+                    minHeight: 26,
+                    minWidth: 26
+                ))
                 .help("Reconnect / Refresh Device")
                 .accessibilityLabel("Reconnect to headphone")
 
                 Button(action: onOpenAbout) {
                     Image(systemName: "info.circle")
                         .font(.system(size: 12, weight: .medium))
-                        .frame(width: 24, height: 24)
                 }
-                .buttonStyle(PillButtonStyle(palette: palette, isActive: false))
+                .buttonStyle(PillButtonStyle(
+                    palette: palette,
+                    isActive: false,
+                    horizontalPadding: 0,
+                    verticalPadding: 0,
+                    minHeight: 26,
+                    minWidth: 26
+                ))
                 .help("About Nothing Audio Hub")
                 .accessibilityLabel("About Nothing Audio Hub")
             }
@@ -97,6 +109,7 @@ struct OverviewView: View {
             HStack(spacing: 4) {
                 Text(shortLabel)
                     .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                    .lineLimit(1)
                 if let badge {
                     Text(badge)
                         .font(.system(size: 8, weight: .bold, design: .monospaced))
@@ -109,10 +122,15 @@ struct OverviewView: View {
                         .foregroundStyle(selected ? Color.white : palette.primaryText.color)
                 }
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
         }
-        .buttonStyle(PillButtonStyle(palette: palette, isActive: selected))
+        .buttonStyle(PillButtonStyle(
+            palette: palette,
+            isActive: selected,
+            horizontalPadding: 6,
+            verticalPadding: 5,
+            minHeight: 28,
+            expandWidth: true
+        ))
         .accessibilityLabel(badge != nil ? "\(model.displayName), \(badge!)" : model.displayName)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -129,7 +147,7 @@ struct OverviewView: View {
                 .foregroundStyle(connected ? palette.primaryText.color : palette.secondaryText.color)
         }
         .padding(.horizontal, 8)
-        .padding(.vertical, 4)
+        .frame(height: 24)
         .background(
             Capsule().fill(palette.pillIdle.color)
         )
@@ -229,6 +247,7 @@ struct OverviewView: View {
     private var noiseControlCard: some View {
         let mode = controller.deviceState.noiseControl
         let strength = controller.deviceState.ancStrength
+        let ancActive = !offline && mode == .anc
         let transparencyLocked = ConnectionGuard.isControlLockedByFlatEqSwitch(controller.deviceState, requestedMode: .transparency)
 
         return VStack(alignment: .leading, spacing: 9) {
@@ -251,28 +270,34 @@ struct OverviewView: View {
             }
 
             // ANC Level sub-row (High / Mid / Low / Adaptive)
+            // Dimmed when ANC is not selected, while remaining clickable to jump straight to ANC at that level.
             HStack(spacing: 6) {
                 ForEach(AncLevel.allCases, id: \.self) { level in
-                    let isSelected = !offline && mode == .anc && strength == level
+                    let isSelected = strength == level
                     Button {
                         controller.setNoiseControl(mode: .anc, level: level)
                     } label: {
                         Text(level.rawValue.uppercased())
                             .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 5)
+                            .lineLimit(1)
                     }
                     .buttonStyle(PillButtonStyle(
                         palette: palette,
-                        isActive: isSelected,
+                        isActive: ancActive && isSelected,
                         isAccent: false,
-                        isDisabled: offline
+                        isMutedHighlight: !offline && !ancActive && isSelected,
+                        isDisabled: offline,
+                        horizontalPadding: 4,
+                        verticalPadding: 4,
+                        minHeight: 25,
+                        expandWidth: true
                     ))
                     .disabled(offline)
                     .accessibilityLabel("ANC Level \(level.rawValue)")
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    .accessibilityAddTraits(ancActive && isSelected ? .isSelected : [])
                 }
             }
+            .opacity(!offline && !ancActive ? 0.56 : 1.0)
 
             Divider().overlay(palette.border.color)
 
@@ -308,10 +333,18 @@ struct OverviewView: View {
         } label: {
             Text(label)
                 .font(.system(size: 10, weight: .bold, design: .monospaced))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 7)
+                .lineLimit(1)
         }
-        .buttonStyle(PillButtonStyle(palette: palette, isActive: active, isAccent: active && mode == .anc, isDisabled: disabled))
+        .buttonStyle(PillButtonStyle(
+            palette: palette,
+            isActive: active,
+            isAccent: active && mode == .anc,
+            isDisabled: disabled,
+            horizontalPadding: 6,
+            verticalPadding: 6,
+            minHeight: 28,
+            expandWidth: true
+        ))
         .disabled(disabled)
         .accessibilityLabel("Noise control \(label)")
         .accessibilityAddTraits(active ? .isSelected : [])
@@ -336,7 +369,9 @@ struct OverviewView: View {
     // MARK: - System EQ & Preset Picker Card
 
     private var eqAndPresetsCard: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        let eqOn = controller.isEqEnabled
+
+        return VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("SYSTEM EQ")
@@ -361,29 +396,45 @@ struct OverviewView: View {
             }
 
             // 5 Community Presets for selected model
+            // Highlight is dimmed when EQ is off while keeping presets fully clickable.
             VStack(spacing: 5) {
                 ForEach(controller.communityPresets) { preset in
                     let isSelected = controller.selectedPresetId == preset.id
+                    let activeHighlight = isSelected && eqOn
+                    let mutedHighlight = isSelected && !eqOn
+                    let preampText = "\(PosixFormat.f1(preset.preampDb)) dB"
+
                     Button {
                         controller.selectCommunityPreset(preset)
                     } label: {
                         HStack(spacing: 8) {
                             Text(preset.code)
                                 .font(.system(size: 10, weight: .bold, design: .monospaced))
-                                .foregroundStyle(isSelected ? (palette.isDark ? palette.pillActiveFg.color : palette.pillActiveFg.color) : palette.accentRed.color)
+                                .foregroundStyle(
+                                    activeHighlight
+                                        ? palette.pillActiveFg.color
+                                        : palette.accentRed.color.opacity(eqOn ? 1.0 : 0.6)
+                                )
                             Text(preset.name)
                                 .font(.system(size: 11, weight: .semibold))
                                 .lineLimit(1)
                             Spacer()
-                            Text(String(format: "%.1f dB", preset.preampDb))
+                            Text(preampText)
                                 .font(.system(size: 9.5, weight: .medium, design: .monospaced))
                                 .opacity(0.8)
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
                     }
-                    .buttonStyle(PillButtonStyle(palette: palette, isActive: isSelected))
-                    .accessibilityLabel("Preset \(preset.displayTitle), preamp \(String(format: "%.1f", preset.preampDb)) decibels")
+                    .buttonStyle(PillButtonStyle(
+                        palette: palette,
+                        isActive: activeHighlight,
+                        isMutedHighlight: mutedHighlight,
+                        horizontalPadding: 10,
+                        verticalPadding: 5,
+                        minHeight: 28,
+                        expandWidth: true
+                    ))
+                    .opacity(eqOn ? 1.0 : (isSelected ? 0.92 : 0.82))
+                    .accessibilityLabel("Preset \(preset.displayTitle), preamp \(PosixFormat.f1(preset.preampDb)) decibels")
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
 
@@ -391,22 +442,36 @@ struct OverviewView: View {
                 if !controller.userPresetsForSelectedModel.isEmpty {
                     ForEach(controller.userPresetsForSelectedModel) { record in
                         let isSelected = controller.selectedPresetId == "user:\(record.id)"
+                        let activeHighlight = isSelected && eqOn
+                        let mutedHighlight = isSelected && !eqOn
+
                         Button {
                             controller.loadUserPreset(record)
                         } label: {
                             HStack(spacing: 8) {
                                 Text("USR")
                                     .font(.system(size: 9, weight: .bold, design: .monospaced))
-                                    .foregroundStyle(isSelected ? palette.pillActiveFg.color : palette.accentRed.color)
+                                    .foregroundStyle(
+                                        activeHighlight
+                                            ? palette.pillActiveFg.color
+                                            : palette.accentRed.color.opacity(eqOn ? 1.0 : 0.6)
+                                    )
                                 Text(record.name)
                                     .font(.system(size: 11, weight: .semibold))
                                     .lineLimit(1)
                                 Spacer()
                             }
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
                         }
-                        .buttonStyle(PillButtonStyle(palette: palette, isActive: isSelected))
+                        .buttonStyle(PillButtonStyle(
+                            palette: palette,
+                            isActive: activeHighlight,
+                            isMutedHighlight: mutedHighlight,
+                            horizontalPadding: 10,
+                            verticalPadding: 5,
+                            minHeight: 28,
+                            expandWidth: true
+                        ))
+                        .opacity(eqOn ? 1.0 : (isSelected ? 0.92 : 0.82))
                     }
                 }
             }
@@ -428,10 +493,14 @@ struct OverviewView: View {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 9.5, weight: .bold))
                     }
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 5)
                 }
-                .buttonStyle(PillButtonStyle(palette: palette, isActive: false))
+                .buttonStyle(PillButtonStyle(
+                    palette: palette,
+                    isActive: false,
+                    horizontalPadding: 10,
+                    verticalPadding: 5,
+                    minHeight: 26
+                ))
                 .accessibilityLabel("Open 8-Band Parametric EQ and Frequency Response Graph")
             }
         }
@@ -452,22 +521,26 @@ struct OverviewView: View {
 
             HStack(spacing: 8) {
                 // Theme selector (Auto / Carbon / Paper)
-                HStack(spacing: 3) {
+                HStack(spacing: 4) {
                     ForEach(AppThemePreference.allCases, id: \.self) { pref in
                         let selected = controller.themePreference == pref
                         Button(pref.label) {
                             controller.setThemePreference(pref)
                         }
-                        .font(.system(size: 9.5, weight: .semibold))
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 4)
-                        .buttonStyle(PillButtonStyle(palette: palette, isActive: selected))
+                        .font(.system(size: 10, weight: .semibold))
+                        .buttonStyle(PillButtonStyle(
+                            palette: palette,
+                            isActive: selected,
+                            horizontalPadding: 9,
+                            verticalPadding: 4,
+                            minHeight: 24
+                        ))
                         .accessibilityLabel("Theme \(pref.label)")
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 Toggle("Launch at Login", isOn: Binding(
                     get: { controller.launchAtLoginEnabled },
@@ -481,9 +554,13 @@ struct OverviewView: View {
 
                 Button("Quit", action: onQuit)
                     .font(.system(size: 10, weight: .semibold))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .buttonStyle(PillButtonStyle(palette: palette, isActive: false))
+                    .buttonStyle(PillButtonStyle(
+                        palette: palette,
+                        isActive: false,
+                        horizontalPadding: 10,
+                        verticalPadding: 4,
+                        minHeight: 24
+                    ))
                     .keyboardShortcut("q", modifiers: .command)
                     .accessibilityLabel("Quit Nothing Audio Hub")
             }

@@ -11,26 +11,41 @@ struct AboutView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                DotMatrixText(
-                    text: "NOTHING AUDIO HUB",
-                    dotSize: 2.8,
-                    dotSpacing: 1.2,
-                    charSpacing: 4.5,
-                    foreground: palette.primaryText.color,
-                    ghostDotColor: palette.ghostDot.color,
-                    accessibilityText: "Nothing Audio Hub"
-                )
+            // Large centered native vector MRSOLDZ.STUDIO brand showcase + app title
+            VStack(spacing: 12) {
+                MrsoldzLogoView(palette: palette)
+                    .frame(height: 112)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(palette.card.color)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(palette.border.color, lineWidth: 1)
+                    )
 
-                HStack(spacing: 8) {
-                    Text("macOS v\(AppController.appVersion)")
-                        .font(.system(size: 11, weight: .bold, design: .monospaced))
-                        .foregroundStyle(palette.accentRed.color)
-                    Text("·")
-                        .foregroundStyle(palette.secondaryText.color)
-                    Text("MRSOLDZ.STUDIO")
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(palette.secondaryText.color)
+                VStack(spacing: 5) {
+                    DotMatrixText(
+                        text: "NOTHING AUDIO HUB",
+                        dotSize: 2.0,
+                        dotSpacing: 0.9,
+                        charSpacing: 3.0,
+                        foreground: palette.primaryText.color,
+                        accessibilityText: "Nothing Audio Hub"
+                    )
+
+                    HStack(spacing: 8) {
+                        Text("macOS v\(AppController.appVersion)")
+                            .font(.system(size: 11, weight: .bold, design: .monospaced))
+                            .foregroundStyle(palette.accentRed.color)
+                        Text("·")
+                            .foregroundStyle(palette.secondaryText.color)
+                        Text("FREE COMMUNITY COMPANION")
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(palette.secondaryText.color)
+                    }
                 }
             }
 
@@ -71,10 +86,14 @@ struct AboutView: View {
                     } label: {
                         Label("Open Log", systemImage: "doc.text")
                             .font(.system(size: 11, weight: .semibold))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
                     }
-                    .buttonStyle(PillButtonStyle(palette: palette, isActive: false))
+                    .buttonStyle(PillButtonStyle(
+                        palette: palette,
+                        isActive: false,
+                        horizontalPadding: 12,
+                        verticalPadding: 6,
+                        minHeight: 28
+                    ))
                     .accessibilityLabel("Open diagnostic log file")
 
                     Button {
@@ -82,10 +101,14 @@ struct AboutView: View {
                     } label: {
                         Label("Reveal in Finder", systemImage: "folder")
                             .font(.system(size: 11, weight: .semibold))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
                     }
-                    .buttonStyle(PillButtonStyle(palette: palette, isActive: false))
+                    .buttonStyle(PillButtonStyle(
+                        palette: palette,
+                        isActive: false,
+                        horizontalPadding: 12,
+                        verticalPadding: 6,
+                        minHeight: 28
+                    ))
 
                     Spacer()
 
@@ -94,18 +117,24 @@ struct AboutView: View {
                     } label: {
                         Label("Buy Me a Coffee", systemImage: "cup.and.saucer.fill")
                             .font(.system(size: 11, weight: .semibold))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
                     }
-                    .buttonStyle(PillButtonStyle(palette: palette, isActive: true, isAccent: true))
+                    .buttonStyle(PillButtonStyle(
+                        palette: palette,
+                        isActive: true,
+                        isAccent: true,
+                        horizontalPadding: 12,
+                        verticalPadding: 6,
+                        minHeight: 28
+                    ))
                     .help("https://buymeacoffee.com/mrsoldzstudio")
                     .accessibilityLabel("Support MRSOLDZ.STUDIO on Buy Me a Coffee")
                 }
             }
         }
         .padding(18)
-        .frame(width: 440)
+        .frame(width: 468)
         .background(palette.canvas.color)
+        .environment(\.locale, PosixFormat.locale)
         .preferredColorScheme(controller.themePreference == .system ? nil : palette.preferredColorScheme)
     }
 }

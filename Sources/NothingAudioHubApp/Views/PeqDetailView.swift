@@ -2,8 +2,8 @@ import NothingAudioHubCore
 import SwiftUI
 
 /// Level 2 Popover View: Frequency Response Graph (stock B&K 5128 vs corrected EQ output),
-/// clip-free preamp headroom readout, interactive 8-band PEQ editor, user preset save/load/delete,
-/// and Equalizer APO `.txt` / Nothing X spec export.
+/// System EQ A/B toggle, clip-free preamp headroom readout, interactive 8-band PEQ editor,
+/// user preset save/load/delete, and Equalizer APO `.txt` / Nothing X spec export.
 struct PeqDetailView: View {
     @ObservedObject var controller: AppController
     let palette: HubThemePalette
@@ -43,7 +43,7 @@ struct PeqDetailView: View {
                     .padding(.horizontal, 14)
             }
 
-            // Fixed-height Frequency Response Graph card (never compressed or clipped)
+            // Fixed-height Frequency Response Graph card (with System EQ A/B comparison toggle)
             graphCard
                 .padding(.horizontal, 12)
 
@@ -71,10 +71,14 @@ struct PeqDetailView: View {
                     Text("Overview")
                         .font(.system(size: 11, weight: .semibold))
                 }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
             }
-            .buttonStyle(PillButtonStyle(palette: palette, isActive: false))
+            .buttonStyle(PillButtonStyle(
+                palette: palette,
+                isActive: false,
+                horizontalPadding: 10,
+                verticalPadding: 5,
+                minHeight: 26
+            ))
             .keyboardShortcut(.escape, modifiers: [])
             .accessibilityLabel("Back to Overview")
 
@@ -88,65 +92,101 @@ struct PeqDetailView: View {
                     .foregroundStyle(palette.secondaryText.color)
             }
 
-            Spacer()
+            Spacer(minLength: 4)
 
             Button("Flat") {
                 controller.resetCurrentPresetToFlat()
             }
-            .font(.system(size: 10, weight: .semibold))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .buttonStyle(PillButtonStyle(palette: palette, isActive: false))
+            .font(.system(size: 10.5, weight: .semibold))
+            .buttonStyle(PillButtonStyle(
+                palette: palette,
+                isActive: false,
+                horizontalPadding: 10,
+                verticalPadding: 5,
+                minHeight: 26
+            ))
             .help("Reset all 8 bands to 0.0 dB flat")
 
             Button("Copy Spec") {
                 controller.copyNothingXSpec()
             }
-            .font(.system(size: 10, weight: .semibold))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .buttonStyle(PillButtonStyle(palette: palette, isActive: false))
+            .font(.system(size: 10.5, weight: .semibold))
+            .buttonStyle(PillButtonStyle(
+                palette: palette,
+                isActive: false,
+                horizontalPadding: 10,
+                verticalPadding: 5,
+                minHeight: 26
+            ))
             .help("Copy 8-band spec for Nothing X mobile Advanced EQ")
 
             Button("Export .txt") {
                 controller.exportCurrentPresetTxt()
             }
-            .font(.system(size: 10, weight: .semibold))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .buttonStyle(PillButtonStyle(palette: palette, isActive: true))
+            .font(.system(size: 10.5, weight: .semibold))
+            .buttonStyle(PillButtonStyle(
+                palette: palette,
+                isActive: true,
+                horizontalPadding: 10,
+                verticalPadding: 5,
+                minHeight: 26
+            ))
             .help("Export Equalizer APO .txt file")
         }
         .padding(.horizontal, 12)
     }
 
-    // MARK: - Frequency Response Graph Card
+    // MARK: - Frequency Response Graph Card + System EQ A/B Toggle
 
     private var graphCard: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                Text("FREQUENCY RESPONSE · 20 HZ – 20 KHZ")
-                    .font(.system(size: 9.5, weight: .bold, design: .monospaced))
-                    .foregroundStyle(palette.secondaryText.color)
+        VStack(alignment: .leading, spacing: 8) {
+            // System EQ A/B comparison bar
+            HStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    Toggle("System EQ", isOn: Binding(
+                        get: { controller.isEqEnabled },
+                        set: { controller.setEqEnabled($0) }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .tint(palette.accentRed.color)
+                    .accessibilityLabel("Toggle System EQ for A/B comparison")
 
-                Spacer()
+                    Text("SYSTEM EQ")
+                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                        .foregroundStyle(palette.primaryText.color)
 
-                HStack(spacing: 4) {
-                    Rectangle()
-                        .fill(palette.stockCurve.color)
-                        .frame(width: 12, height: 1.5)
-                    Text("Stock")
-                        .font(.system(size: 9.5, weight: .medium))
-                        .foregroundStyle(palette.secondaryText.color)
+                    Text(controller.isEqEnabled ? controller.eqStatusSubtitle : "Bypassed (A/B)")
+                        .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(
+                            controller.isEqEnabled
+                                ? (controller.tapEngineState.isRunning ? palette.accentRed.color : palette.primaryText.color)
+                                : palette.secondaryText.color
+                        )
+                        .lineLimit(1)
                 }
 
-                HStack(spacing: 4) {
-                    Rectangle()
-                        .fill(palette.accentRed.color)
-                        .frame(width: 12, height: 2.0)
-                    Text("EQ Output")
-                        .font(.system(size: 9.5, weight: .semibold))
-                        .foregroundStyle(palette.primaryText.color)
+                Spacer(minLength: 6)
+
+                HStack(spacing: 10) {
+                    HStack(spacing: 4) {
+                        Rectangle()
+                            .fill(palette.stockCurve.color)
+                            .frame(width: 12, height: 1.5)
+                        Text("Stock")
+                            .font(.system(size: 9.5, weight: .medium))
+                            .foregroundStyle(palette.secondaryText.color)
+                    }
+
+                    HStack(spacing: 4) {
+                        Rectangle()
+                            .fill(palette.accentRed.color.opacity(controller.isEqEnabled ? 1.0 : 0.45))
+                            .frame(width: 12, height: 2.0)
+                        Text("EQ Output")
+                            .font(.system(size: 9.5, weight: .semibold))
+                            .foregroundStyle(controller.isEqEnabled ? palette.primaryText.color : palette.secondaryText.color)
+                    }
                 }
             }
 
@@ -168,7 +208,7 @@ struct PeqDetailView: View {
                 Spacer()
 
                 // Buffer latency toggle (256f ~13ms low-latency vs 512f ~27ms power-saver)
-                HStack(spacing: 4) {
+                HStack(spacing: 5) {
                     Text("BUF")
                         .font(.system(size: 9, weight: .bold, design: .monospaced))
                         .foregroundStyle(palette.secondaryText.color)
@@ -177,10 +217,14 @@ struct PeqDetailView: View {
                         Button("\(size)") {
                             controller.setBufferFrameSize(size)
                         }
-                        .font(.system(size: 9, weight: .bold, design: .monospaced))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .buttonStyle(PillButtonStyle(palette: palette, isActive: active))
+                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                        .buttonStyle(PillButtonStyle(
+                            palette: palette,
+                            isActive: active,
+                            horizontalPadding: 9,
+                            verticalPadding: 4,
+                            minHeight: 24
+                        ))
                         .help(size == 256 ? "256 frames (~13 ms added latency, best video lip sync)" : "512 frames (~27 ms added latency, lower wakeup rate)")
                         .accessibilityLabel("Buffer size \(size) frames")
                     }
@@ -232,34 +276,32 @@ struct PeqDetailView: View {
                 Text(band.filterType.rawValue)
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundStyle(palette.primaryText.color)
-                    .frame(width: 34)
-                    .padding(.vertical, 3)
-                    .background(RoundedRectangle(cornerRadius: 5).fill(palette.pillIdle.color))
-                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(palette.pillBorder.color, lineWidth: 1))
             }
             .menuStyle(.borderlessButton)
-            .frame(width: 38)
+            .padding(.horizontal, 6)
+            .frame(width: 48, height: 24)
+            .background(RoundedRectangle(cornerRadius: 6).fill(palette.pillIdle.color))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(palette.pillBorder.color, lineWidth: 1))
             .accessibilityLabel("Band \(index + 1) filter type")
 
-            // Frequency input + nudge
-            HStack(spacing: 2) {
+            // Frequency input
+            HStack(spacing: 3) {
                 TextField(
                     "Hz",
                     value: Binding(
                         get: { Int(band.frequencyHz.rounded()) },
                         set: { val in controller.updateBand(at: index) { $0.frequencyHz = Double(val) } }
                     ),
-                    format: .number.grouping(.never)
+                    format: .number.grouping(.never).locale(PosixFormat.locale)
                 )
                 .textFieldStyle(.plain)
                 .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                 .foregroundStyle(palette.primaryText.color)
                 .multilineTextAlignment(.trailing)
-                .frame(width: 46)
-                .padding(.horizontal, 4)
-                .padding(.vertical, 3)
-                .background(RoundedRectangle(cornerRadius: 5).fill(palette.pillIdle.color))
-                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(palette.border.color, lineWidth: 1))
+                .frame(width: 48, height: 22)
+                .padding(.horizontal, 5)
+                .background(RoundedRectangle(cornerRadius: 6).fill(palette.pillIdle.color))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(palette.border.color, lineWidth: 1))
                 .accessibilityLabel("Band \(index + 1) frequency in Hertz")
 
                 Text("Hz")
@@ -281,15 +323,15 @@ struct PeqDetailView: View {
             .tint(palette.accentRed.color)
             .controlSize(.mini)
             .accessibilityLabel("Band \(index + 1) gain")
-            .accessibilityValue(String(format: "%+.1f decibels", band.gainDb))
+            .accessibilityValue("\(PosixFormat.signedF1(band.gainDb)) decibels")
 
-            Text(String(format: "%+.1f", band.gainDb))
+            Text(PosixFormat.signedF1(band.gainDb))
                 .font(.system(size: 10.5, weight: .bold, design: .monospaced))
                 .foregroundStyle(abs(band.gainDb) < 0.05 ? palette.secondaryText.color : palette.primaryText.color)
-                .frame(width: 40, alignment: .trailing)
+                .frame(width: 42, alignment: .trailing)
 
-            // Q factor numeric input
-            HStack(spacing: 2) {
+            // Q factor numeric input (explicit POSIX dot decimal)
+            HStack(spacing: 3) {
                 Text("Q")
                     .font(.system(size: 9, weight: .medium, design: .monospaced))
                     .foregroundStyle(palette.secondaryText.color)
@@ -299,17 +341,16 @@ struct PeqDetailView: View {
                         get: { band.q },
                         set: { val in controller.updateBand(at: index) { $0.q = val } }
                     ),
-                    format: .number.precision(.fractionLength(2))
+                    format: .number.precision(.fractionLength(2)).locale(PosixFormat.locale)
                 )
                 .textFieldStyle(.plain)
                 .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                 .foregroundStyle(palette.primaryText.color)
                 .multilineTextAlignment(.trailing)
-                .frame(width: 38)
-                .padding(.horizontal, 4)
-                .padding(.vertical, 3)
-                .background(RoundedRectangle(cornerRadius: 5).fill(palette.pillIdle.color))
-                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(palette.border.color, lineWidth: 1))
+                .frame(width: 40, height: 22)
+                .padding(.horizontal, 5)
+                .background(RoundedRectangle(cornerRadius: 6).fill(palette.pillIdle.color))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(palette.border.color, lineWidth: 1))
                 .accessibilityLabel("Band \(index + 1) Q factor")
             }
         }
@@ -318,7 +359,10 @@ struct PeqDetailView: View {
     // MARK: - User Presets Save / Load / Delete
 
     private var userPresetsCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let eqOn = controller.isEqEnabled
+        let canSave = !controller.newPresetName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+
+        return VStack(alignment: .leading, spacing: 8) {
             Text("USER PRESETS")
                 .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                 .foregroundStyle(palette.secondaryText.color)
@@ -328,10 +372,10 @@ struct PeqDetailView: View {
                     .textFieldStyle(.plain)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(palette.primaryText.color)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 6)
-                    .background(RoundedRectangle(cornerRadius: 7).fill(palette.pillIdle.color))
-                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(palette.pillBorder.color, lineWidth: 1))
+                    .padding(.horizontal, 9)
+                    .frame(height: 28)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(palette.pillIdle.color))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(palette.pillBorder.color, lineWidth: 1))
                     .onSubmit {
                         saveEnteredPreset()
                     }
@@ -341,10 +385,16 @@ struct PeqDetailView: View {
                     saveEnteredPreset()
                 }
                 .font(.system(size: 10.5, weight: .semibold))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .buttonStyle(PillButtonStyle(palette: palette, isActive: true, isAccent: true))
-                .disabled(controller.newPresetName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .buttonStyle(PillButtonStyle(
+                    palette: palette,
+                    isActive: true,
+                    isAccent: true,
+                    isDisabled: !canSave,
+                    horizontalPadding: 12,
+                    verticalPadding: 5,
+                    minHeight: 28
+                ))
+                .disabled(!canSave)
             }
 
             if controller.userPresetsForSelectedModel.isEmpty {
@@ -367,19 +417,31 @@ struct PeqDetailView: View {
                                         .font(.system(size: 9.5, weight: .medium))
                                         .opacity(0.75)
                                 }
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
                             }
-                            .buttonStyle(PillButtonStyle(palette: palette, isActive: isSelected))
+                            .buttonStyle(PillButtonStyle(
+                                palette: palette,
+                                isActive: isSelected && eqOn,
+                                isMutedHighlight: isSelected && !eqOn,
+                                horizontalPadding: 10,
+                                verticalPadding: 5,
+                                minHeight: 28,
+                                expandWidth: true
+                            ))
 
                             Button {
                                 controller.deleteUserPreset(record)
                             } label: {
                                 Image(systemName: "trash")
                                     .font(.system(size: 10.5, weight: .medium))
-                                    .frame(width: 26, height: 26)
                             }
-                            .buttonStyle(PillButtonStyle(palette: palette, isActive: false))
+                            .buttonStyle(PillButtonStyle(
+                                palette: palette,
+                                isActive: false,
+                                horizontalPadding: 0,
+                                verticalPadding: 0,
+                                minHeight: 28,
+                                minWidth: 28
+                            ))
                             .help("Delete preset \"\(record.name)\"")
                             .accessibilityLabel("Delete user preset \(record.name)")
                         }

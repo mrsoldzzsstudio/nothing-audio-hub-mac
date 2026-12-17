@@ -20,6 +20,34 @@ public struct TapEngineSessionInfo: Equatable, Sendable {
     public let tapAggregateInputLatency: CoreAudioLatencyMetrics
     public let ownProcessExcluded: Bool
 
+    public init(
+        targetDeviceName: String,
+        targetDeviceTransport: String,
+        matchedNothingModel: DeviceModelId?,
+        tapMode: String,
+        sampleRateHz: Double,
+        tapFormatSampleRateHz: Double,
+        tapFormatChannels: UInt32,
+        tapBufferFrameSize: UInt32,
+        outputBufferFrameSize: UInt32,
+        targetOutputLatency: CoreAudioLatencyMetrics,
+        tapAggregateInputLatency: CoreAudioLatencyMetrics,
+        ownProcessExcluded: Bool
+    ) {
+        self.targetDeviceName = targetDeviceName
+        self.targetDeviceTransport = targetDeviceTransport
+        self.matchedNothingModel = matchedNothingModel
+        self.tapMode = tapMode
+        self.sampleRateHz = sampleRateHz
+        self.tapFormatSampleRateHz = tapFormatSampleRateHz
+        self.tapFormatChannels = tapFormatChannels
+        self.tapBufferFrameSize = tapBufferFrameSize
+        self.outputBufferFrameSize = outputBufferFrameSize
+        self.targetOutputLatency = targetOutputLatency
+        self.tapAggregateInputLatency = tapAggregateInputLatency
+        self.ownProcessExcluded = ownProcessExcluded
+    }
+
     public var bufferCycleMs: Double {
         guard sampleRateHz > 0 else { return 0 }
         return Double(outputBufferFrameSize) * 1000.0 / sampleRateHz

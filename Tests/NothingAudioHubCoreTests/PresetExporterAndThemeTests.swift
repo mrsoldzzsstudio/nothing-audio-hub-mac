@@ -87,4 +87,19 @@ struct PresetExporterAndThemeTests {
         #expect(res.changed == false)
         #expect(res.summary.contains("AckSetAnc"))
     }
+
+    @Test("PosixFormat always uses dot decimal separator regardless of system locale")
+    func posixFormatAlwaysUsesDotDecimal() {
+        #expect(PosixFormat.f1(-5.0) == "-5.0")
+        #expect(PosixFormat.signedF1(2.5) == "+2.5")
+        #expect(PosixFormat.signedF1(-3.2) == "-3.2")
+        #expect(PosixFormat.signedF1(0.0) == "0.0")
+        #expect(PosixFormat.f2(0.71) == "0.71")
+        #expect(PosixFormat.hz(2500.0) == "2.50kHz")
+        #expect(PosixFormat.hz(160.0) == "160Hz")
+        #expect(PosixFormat.khz1(44100.0) == "44.1 kHz")
+        #expect(!PosixFormat.f1(-5.0).contains(","))
+        #expect(!PosixFormat.khz1(44100.0).contains(","))
+        #expect(!BiquadCalculator.formatHeadroomGuardSummary(preampDb: -5.0, peakBoostDb: 4.8).contains(","))
+    }
 }

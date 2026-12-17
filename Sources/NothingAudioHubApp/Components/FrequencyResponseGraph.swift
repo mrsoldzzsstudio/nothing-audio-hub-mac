@@ -154,13 +154,8 @@ struct FrequencyResponseGraph: View {
                 context.fill(Path(ellipseIn: corrDot), with: .color(accentColor))
                 context.stroke(Path(ellipseIn: corrDot), with: .color(palette.primaryText.color), lineWidth: 1.0)
 
-                let hzStr = sample.frequencyHz >= 1000.0
-                    ? String(format: "%.2fkHz", sample.frequencyHz / 1000.0)
-                    : String(format: "%.0fHz", sample.frequencyHz)
-                let hudStr = String(
-                    format: "%@  STK %+.1f  EQ %+.1f  OUT %+.1f dB",
-                    hzStr, sample.stockDb, sample.eqDeltaDb, sample.correctedDb
-                )
+                let hzStr = PosixFormat.hz(sample.frequencyHz)
+                let hudStr = "\(hzStr)  STK \(PosixFormat.signedF1(sample.stockDb))  EQ \(PosixFormat.signedF1(sample.eqDeltaDb))  OUT \(PosixFormat.signedF1(sample.correctedDb)) dB"
                 let hudText = Text(hudStr)
                     .font(.system(size: 9.0, weight: .medium, design: .monospaced))
                     .foregroundColor(palette.primaryText.color)

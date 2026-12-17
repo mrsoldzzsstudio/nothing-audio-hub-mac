@@ -10,6 +10,20 @@ public struct CoreAudioLatencyMetrics: Equatable, Sendable {
     public let bufferFrameSize: UInt32
     public let sampleRateHz: Double
 
+    public init(
+        deviceLatencyFrames: UInt32,
+        safetyOffsetFrames: UInt32,
+        streamLatencyFrames: UInt32,
+        bufferFrameSize: UInt32,
+        sampleRateHz: Double
+    ) {
+        self.deviceLatencyFrames = deviceLatencyFrames
+        self.safetyOffsetFrames = safetyOffsetFrames
+        self.streamLatencyFrames = streamLatencyFrames
+        self.bufferFrameSize = bufferFrameSize
+        self.sampleRateHz = sampleRateHz
+    }
+
     public var totalHardwarePathFrames: UInt32 {
         deviceLatencyFrames + safetyOffsetFrames + streamLatencyFrames
     }

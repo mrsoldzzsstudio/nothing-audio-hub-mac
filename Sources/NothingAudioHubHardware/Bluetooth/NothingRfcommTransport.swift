@@ -201,7 +201,7 @@ public final class NothingRfcommTransport: NSObject, NothingTransport, IOBluetoo
             state: state
         )
         emitState()
-        log(String(format: "Verified RFCOMM handshake via %@ in %.1f ms.", resolvedVia, handshakeMs))
+        log(String(format: "Verified RFCOMM handshake via %@ in %.1f ms.", locale: PosixFormat.locale, resolvedVia, handshakeMs))
         return true
     }
 

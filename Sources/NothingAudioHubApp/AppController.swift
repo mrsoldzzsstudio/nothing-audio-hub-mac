@@ -86,6 +86,52 @@ final class AppController: NSObject, ObservableObject {
         refreshLaunchAtLoginStatus()
     }
 
+    /// Lightweight non-hardware initializer used exclusively by `--render-screenshots`
+    /// so UI captures render real SwiftUI views & real biquad curves without touching IOBluetooth or CoreAudio.
+    init(forOfflineRender: Bool) {
+        self.rfcomm = NothingRfcommTransport(logger: logger)
+        super.init()
+        if forOfflineRender {
+            database = try? repository.loadDatabase()
+            userPresets = []
+            selectedModel = .headphone1
+            deviceState = Self.makeOfflineState(for: .headphone1)
+            loadSavedOrDefaultPreset(for: .headphone1, pushToEngine: false)
+        } else {
+            loadDatabaseAndPreferences()
+            setupRfcommCallbacks()
+            setupTapEngine()
+            refreshLaunchAtLoginStatus()
+        }
+    }
+
+    /// Configures deterministic state for offscreen UI screenshot verification only.
+    func applyRenderSnapshot(
+        model: DeviceModelId,
+        deviceState: LiveDeviceState,
+        isEqEnabled: Bool,
+        tapEngineState: TapEngineState,
+        theme: AppThemePreference,
+        page: PopoverPage,
+        presetIndex: Int = 0
+    ) {
+        self.selectedModel = model
+        self.deviceState = deviceState
+        self.isEqEnabled = isEqEnabled
+        self.tapEngineState = tapEngineState
+        self.themePreference = theme
+        self.activePage = page
+        if let profile = database?.device(for: model),
+           presetIndex >= 0 && presetIndex < profile.presets.count
+        {
+            let preset = profile.presets[presetIndex]
+            self.selectedPresetId = preset.id
+            self.activePresetTitle = preset.displayTitle
+            self.activeBands = preset.bands
+        }
+        recomputeMetrics(pushToEngine: false)
+    }
+
     /// Starts Bluetooth connect notifications, wake observer, and initial RFCOMM probe
     /// asynchronously AFTER `applicationDidFinishLaunching` so the menu bar icon appears immediately
     /// even if macOS displays its first-launch Bluetooth permission dialog.
@@ -142,6 +188,10 @@ final class AppController: NSObject, ObservableObject {
         return false
     }
 
+    var hasActiveNoticeBanner: Bool {
+        isTapPermissionDenied || connectionNotice.isVisible
+    }
+
     var tapPermissionDeniedDetail: String? {
         if case .permissionDenied(let detail) = tapEngineState { return detail }
         return nil
@@ -157,7 +207,7 @@ final class AppController: NSObject, ObservableObject {
         }
         switch tapEngineState {
         case .running(let session):
-            let srKhz = String(format: "%.1f kHz", session.sampleRateHz / 1000.0)
+            let srKhz = PosixFormat.khz1(session.sampleRateHz)
             return "Active · \(srKhz) · \(session.outputBufferFrameSize)f"
         case .starting:
             return "Starting..."
@@ -695,6 +745,7 @@ final class AppController: NSObject, ObservableObject {
 
         let msg = String(
             format: "preset=\"%@\" sr=%.0fHz buf=%u/%u | underruns=%llu (+%llu) overruns=%llu (+%llu) trims=%llu (+%llu) ringFill=%u (max=%u) | dsp=%.1f/%.1fµs",
+            locale: PosixFormat.locale,
             activePresetTitle,
             session.sampleRateHz,
             session.tapBufferFrameSize,
@@ -718,6 +769,7 @@ final class AppController: NSObject, ObservableObject {
         let dsp = engine.processor.snapshotTelemetry()
         let msg = String(
             format: "reason=%@ preset=\"%@\" sr=%.0fHz buf=%u/%u | totalUnderruns=%llu totalOverruns=%llu totalTrims=%llu maxFill=%u | tapFrames=%llu outFrames=%llu dspAvg=%.1fµs",
+            locale: PosixFormat.locale,
             reason,
             activePresetTitle,
             session.sampleRateHz,

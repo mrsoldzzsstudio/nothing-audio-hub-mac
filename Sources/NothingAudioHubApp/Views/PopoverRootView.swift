@@ -1,3 +1,4 @@
+import AppKit
 import NothingAudioHubCore
 import SwiftUI
 
@@ -18,13 +19,45 @@ struct PopoverRootView: View {
         HubThemePalette.resolve(preference: controller.themePreference, systemColorScheme: systemColorScheme)
     }
 
-    private var targetSize: NSSize {
+    static func computeTargetSize(for controller: AppController) -> NSSize {
+        let maxScreenHeight: CGFloat = {
+            if let screen = NSScreen.main {
+                return max(580, screen.visibleFrame.height - 64)
+            }
+            return 800
+        }()
+
         switch controller.activePage {
         case .overview:
-            return NSSize(width: 376, height: 620)
+            var height: CGFloat = 626
+            if controller.isTapPermissionDenied {
+                height += 86
+            } else if controller.connectionNotice.isVisible {
+                height += 62
+            }
+            let extraUserPresets = min(controller.userPresetsForSelectedModel.count, 3)
+            if extraUserPresets > 0 {
+                height += CGFloat(extraUserPresets) * 34
+            }
+            if controller.launchAtLoginMessage != nil {
+                height += 20
+            }
+            return NSSize(width: 396, height: min(height, maxScreenHeight))
+
         case .peqEditor:
-            return NSSize(width: 540, height: 670)
+            var height: CGFloat = 748
+            if controller.hasActiveNoticeBanner {
+                height += 68
+            }
+            if controller.transientFeedback != nil {
+                height += 20
+            }
+            return NSSize(width: 560, height: min(height, maxScreenHeight))
         }
+    }
+
+    private var targetSize: NSSize {
+        Self.computeTargetSize(for: controller)
     }
 
     var body: some View {
@@ -51,16 +84,20 @@ struct PopoverRootView: View {
             }
         }
         .frame(width: targetSize.width, height: targetSize.height)
+        .environment(\.locale, PosixFormat.locale)
         .preferredColorScheme(controller.themePreference == .system ? nil : palette.preferredColorScheme)
         .onAppear {
             onPopoverSizeChange(targetSize)
+        }
+        .onChange(of: targetSize) { _, newSize in
+            onPopoverSizeChange(newSize)
         }
     }
 
     private func navigate(to next: PopoverPage) {
         controller.activePage = next
         controller.graphHoverLocation = nil
-        onPopoverSizeChange(targetSize)
+        onPopoverSizeChange(Self.computeTargetSize(for: controller))
     }
 }
 
@@ -95,9 +132,14 @@ struct NoticeBannerView: View {
             if let actionTitle, let onAction {
                 Button(actionTitle, action: onAction)
                     .font(.system(size: 10.5, weight: .semibold))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .buttonStyle(PillButtonStyle(palette: palette, isActive: true, isAccent: isWarning))
+                    .buttonStyle(PillButtonStyle(
+                        palette: palette,
+                        isActive: true,
+                        isAccent: isWarning,
+                        horizontalPadding: 10,
+                        verticalPadding: 4,
+                        minHeight: 24
+                    ))
             }
         }
         .padding(.horizontal, 10)

@@ -62,7 +62,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
 
         let hosting = NSHostingController(rootView: rootView)
         popover.contentViewController = hosting
-        popover.contentSize = NSSize(width: 376, height: 620)
+        popover.contentSize = PopoverRootView.computeTargetSize(for: controller)
     }
 
     private func updateStatusIcon() {
@@ -111,9 +111,17 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
 
     func openPopover() {
         guard let button = statusItem.button else { return }
+        popover.contentSize = PopoverRootView.computeTargetSize(for: controller)
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
+        clearInitialPopoverFocus()
+        DispatchQueue.main.async { [weak self] in
+            self?.clearInitialPopoverFocus()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) { [weak self] in
+            self?.clearInitialPopoverFocus()
+        }
 
         if eventMonitor == nil {
             eventMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
@@ -124,6 +132,19 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
                 }
             }
         }
+    }
+
+    func popoverDidShow(_ notification: Notification) {
+        clearInitialPopoverFocus()
+        DispatchQueue.main.async { [weak self] in
+            self?.clearInitialPopoverFocus()
+        }
+    }
+
+    private func clearInitialPopoverFocus() {
+        guard let window = popover.contentViewController?.view.window else { return }
+        window.initialFirstResponder = nil
+        window.makeFirstResponder(nil)
     }
 
     func closePopover() {

@@ -12,10 +12,16 @@ APP_DIR="$ROOT_DIR/.build/Nothing Audio Hub.app"
 CONTENTS="$APP_DIR/Contents"
 MACOS="$CONTENTS/MacOS"
 RESOURCES="$CONTENTS/Resources"
+ICONSET_DIR="$ROOT_DIR/.build/AppIcon.iconset"
 
-rm -rf "$APP_DIR"
+rm -rf "$APP_DIR" "$ICONSET_DIR"
 mkdir -p "$MACOS" "$RESOURCES"
 cp "$BIN_PATH" "$MACOS/NothingAudioHubApp"
+
+# Generate native macOS AppIcon.icns from the shared MRSOLDZ.STUDIO vector renderer
+"$BIN_PATH" --generate-icon "$ICONSET_DIR"
+iconutil -c icns "$ICONSET_DIR" -o "$RESOURCES/AppIcon.icns"
+rm -rf "$ICONSET_DIR"
 
 # Copy acoustic_profiles.json cleanly into Contents/Resources (strictly codesign-compliant)
 cp "$ROOT_DIR/Sources/NothingAudioHubCore/Resources/acoustic_profiles.json" "$RESOURCES/acoustic_profiles.json"
@@ -35,6 +41,8 @@ cat > "$CONTENTS/Info.plist" << 'EOF'
     <string>Nothing Audio Hub</string>
     <key>CFBundleExecutable</key>
     <string>NothingAudioHubApp</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>studio.mrsoldz.nothing-audio-hub</string>
     <key>CFBundleInfoDictionaryVersion</key>
