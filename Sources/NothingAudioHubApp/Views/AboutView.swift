@@ -57,7 +57,7 @@ struct AboutView: View {
                     .foregroundStyle(palette.primaryText.color)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text("Not affiliated with, endorsed by, or sponsored by Nothing Technology Limited. Acoustic baselines and 15 community presets are derived from SoundGuys B&K 5128 lab measurements.")
+                Text("Not affiliated with, endorsed by, or sponsored by Nothing Technology Limited. Acoustic baselines and 16 community presets are derived from SoundGuys B&K 5128 lab measurements.")
                     .font(.system(size: 11))
                     .foregroundStyle(palette.secondaryText.color)
                     .fixedSize(horizontal: false, vertical: true)

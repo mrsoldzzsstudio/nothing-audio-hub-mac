@@ -309,8 +309,8 @@ struct PeqDetailView: View {
                     .foregroundStyle(palette.secondaryText.color)
             }
 
-            // Gain slider (-12 to +12 dB)
-            Slider(
+            // Gain slider (-12 to +12 dB, center-zero bipolar fill from 0 dB toward thumb)
+            CenterZeroGainSlider(
                 value: Binding(
                     get: { band.gainDb },
                     set: { val in
@@ -318,12 +318,12 @@ struct PeqDetailView: View {
                         controller.updateBand(at: index) { $0.gainDb = stepped }
                     }
                 ),
-                in: -12.0...12.0
+                in: -12.0...12.0,
+                step: 0.1,
+                palette: palette,
+                accessibilityLabel: "Band \(index + 1) gain",
+                accessibilityValueText: "\(PosixFormat.signedF1(band.gainDb)) decibels"
             )
-            .tint(palette.accentRed.color)
-            .controlSize(.mini)
-            .accessibilityLabel("Band \(index + 1) gain")
-            .accessibilityValue("\(PosixFormat.signedF1(band.gainDb)) decibels")
 
             Text(PosixFormat.signedF1(band.gainDb))
                 .font(.system(size: 10.5, weight: .bold, design: .monospaced))

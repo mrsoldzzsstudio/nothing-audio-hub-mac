@@ -47,7 +47,7 @@ enum ScreenshotRenderer {
             ownProcessExcluded: true
         )
 
-        // 1. Overview — Headphone (1) Connected (90% dot-matrix zero!), EQ ON, Carbon Dark
+        // 1. Overview — Headphone (1) Connected (6 presets incl. 06 GAME, 90% dot-matrix zero, EQ ON)
         controller.applyRenderSnapshot(
             model: .headphone1,
             deviceState: connectedHp1,
@@ -55,7 +55,7 @@ enum ScreenshotRenderer {
             tapEngineState: .running(activeSession),
             theme: .carbon,
             page: .overview,
-            presetIndex: 0
+            presetIndex: 5
         )
         try renderPopover(controller: controller, to: outputDir.appendingPathComponent("01_overview_hp1_carbon.png"))
 
@@ -74,10 +74,14 @@ enum ScreenshotRenderer {
         )
         try renderPopover(controller: controller, to: outputDir.appendingPathComponent("02_overview_dimmed_eq_anc_off.png"))
 
-        // 3. Overview — Headphone (1) Pro (BETA notice banner visible — verifies PEQ & Curve is NOT cut off!)
+        // 3. Overview — Headphone (1) Pro Offline (BETA + Headphone not connected notice, neutral off toggles, unclipped)
+        var offlineProWithPriorOn = AppController.makeOfflineState(for: .headphone1Pro)
+        // Deliberately simulate stale prior "on" state to confirm offline UI still shows neutral OFF
+        offlineProWithPriorOn.inEarDetectionEnabled = true
+        offlineProWithPriorOn.lowLatencyEnabled = true
         controller.applyRenderSnapshot(
             model: .headphone1Pro,
-            deviceState: AppController.makeOfflineState(for: .headphone1Pro),
+            deviceState: offlineProWithPriorOn,
             isEqEnabled: true,
             tapEngineState: .stopped(reason: "not a Nothing"),
             theme: .carbon,
@@ -86,7 +90,7 @@ enum ScreenshotRenderer {
         )
         try renderPopover(controller: controller, to: outputDir.appendingPathComponent("03_overview_hp1_pro_notice_banner.png"))
 
-        // 4. Overview — Ear (3) UNTESTED notice banner in Paper Light theme
+        // 4. Overview — Ear (3) UNTESTED ("Earbuds not connected") in Paper Light theme
         controller.applyRenderSnapshot(
             model: .ear3,
             deviceState: AppController.makeOfflineState(for: .ear3),
@@ -98,7 +102,7 @@ enum ScreenshotRenderer {
         )
         try renderPopover(controller: controller, to: outputDir.appendingPathComponent("04_overview_ear3_paper_notice.png"))
 
-        // 5. Level 2 PEQ & Curve — Headphone (1), Carbon Dark (System EQ A/B toggle, dot decimals, padded buttons)
+        // 5. Level 2 PEQ & Curve — Headphone (1) 06 GAME (bipolar center-zero gain sliders, System EQ A/B toggle)
         controller.applyRenderSnapshot(
             model: .headphone1,
             deviceState: connectedHp1,
@@ -106,7 +110,7 @@ enum ScreenshotRenderer {
             tapEngineState: .running(activeSession),
             theme: .carbon,
             page: .peqEditor,
-            presetIndex: 0
+            presetIndex: 5
         )
         try renderPopover(controller: controller, to: outputDir.appendingPathComponent("05_peq_curve_carbon.png"))
 

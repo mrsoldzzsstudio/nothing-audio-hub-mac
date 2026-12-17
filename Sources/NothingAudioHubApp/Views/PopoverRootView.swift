@@ -29,11 +29,13 @@ struct PopoverRootView: View {
 
         switch controller.activePage {
         case .overview:
-            var height: CGFloat = 626
+            let extraCommunityPresets = max(0, controller.communityPresets.count - 5)
+            var height: CGFloat = 626 + CGFloat(extraCommunityPresets) * 34
             if controller.isTapPermissionDenied {
                 height += 86
             } else if controller.connectionNotice.isVisible {
-                height += 62
+                let noticeLines = controller.connectionNotice.message.components(separatedBy: "\n").count
+                height += (noticeLines > 1 ? 78 : 62)
             }
             let extraUserPresets = min(controller.userPresetsForSelectedModel.count, 3)
             if extraUserPresets > 0 {

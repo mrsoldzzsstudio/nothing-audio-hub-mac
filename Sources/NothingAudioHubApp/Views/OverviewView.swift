@@ -301,13 +301,16 @@ struct OverviewView: View {
 
             Divider().overlay(palette.border.color)
 
-            // Wear Detect & Low Latency toggles (visibly disabled offline)
+            // Wear Detect & Low Latency toggles (neutral off position when offline; never sends/overwrites settings)
             HStack(spacing: 12) {
                 hardwareToggleRow(
                     title: "Wear Detect",
                     isOn: Binding(
-                        get: { controller.deviceState.inEarDetectionEnabled },
-                        set: { controller.setWearDetect($0) }
+                        get: { offline ? false : controller.deviceState.inEarDetectionEnabled },
+                        set: { newValue in
+                            guard !offline else { return }
+                            controller.setWearDetect(newValue)
+                        }
                     )
                 )
 
@@ -318,8 +321,11 @@ struct OverviewView: View {
                 hardwareToggleRow(
                     title: "Low Latency",
                     isOn: Binding(
-                        get: { controller.deviceState.lowLatencyEnabled },
-                        set: { controller.setLowLatency($0) }
+                        get: { offline ? false : controller.deviceState.lowLatencyEnabled },
+                        set: { newValue in
+                            guard !offline else { return }
+                            controller.setLowLatency(newValue)
+                        }
                     )
                 )
             }
@@ -358,7 +364,7 @@ struct OverviewView: View {
         }
         .toggleStyle(.switch)
         .controlSize(.mini)
-        .tint(palette.accentRed.color)
+        .tint(offline ? palette.secondaryText.color : palette.accentRed.color)
         .disabled(offline)
         .opacity(offline ? 0.45 : 1.0)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -395,7 +401,7 @@ struct OverviewView: View {
                 .accessibilityLabel("Enable System-Wide EQ")
             }
 
-            // 5 Community Presets for selected model
+            // Community Presets for selected model
             // Highlight is dimmed when EQ is off while keeping presets fully clickable.
             VStack(spacing: 5) {
                 ForEach(controller.communityPresets) { preset in

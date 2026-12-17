@@ -15,6 +15,9 @@ public enum ConnectionGuard {
     public static let hintNotConnected =
         "Headphone not connected"
 
+    public static let hintEarbudsNotConnected =
+        "Earbuds not connected"
+
     public static let hintPreviewModeProBeta =
         "Headphone (1) Pro support is in beta."
 
@@ -95,14 +98,29 @@ public enum ConnectionGuard {
         }
 
         if !state.isHardwareConnected && state.transport == .preview {
-            let message = state.modelId == .headphone1Pro ? hintPreviewModeProBeta : hintNotConnected
-            let title = state.modelId == .headphone1Pro ? "BETA" : "NOT CONNECTED"
-            return DeviceConnectionNotice(
-                severity: .info,
-                code: "PREVIEW",
-                title: title,
-                message: message
-            )
+            switch state.modelId {
+            case .headphone1Pro:
+                return DeviceConnectionNotice(
+                    severity: .info,
+                    code: "PREVIEW",
+                    title: "BETA · NOT CONNECTED",
+                    message: "\(hintPreviewModeProBeta)\n\(hintNotConnected)"
+                )
+            case .ear3:
+                return DeviceConnectionNotice(
+                    severity: .info,
+                    code: "PREVIEW",
+                    title: "NOT CONNECTED",
+                    message: hintEarbudsNotConnected
+                )
+            case .headphone1:
+                return DeviceConnectionNotice(
+                    severity: .info,
+                    code: "PREVIEW",
+                    title: "NOT CONNECTED",
+                    message: hintNotConnected
+                )
+            }
         }
 
         return .empty

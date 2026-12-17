@@ -17,8 +17,8 @@ struct AcousticPresetsTests {
         #expect(db.disclaimer.contains("SoundGuys B&K 5128"))
     }
 
-    @Test("All 15 community presets match exact roster and clip-free preamp math")
-    func all15PresetsRosterAndPreamp() throws {
+    @Test("All 16 community presets match exact roster and clip-free preamp math")
+    func all16PresetsRosterAndPreamp() throws {
         let db = try AcousticProfileRepository().loadDatabase()
         let expectedByModel: [String: [String]] = [
             "headphone-1": [
@@ -27,6 +27,7 @@ struct AcousticPresetsTests {
                 "HARMAN (1)",
                 "SEROTONIN (1)",
                 "V14 ULTIMATE",
+                "GAME",
             ],
             "headphone-1-pro": [
                 "SOUNDGUYS 5128",
@@ -49,10 +50,10 @@ struct AcousticPresetsTests {
 
         for device in db.devices {
             let expectedNames = try #require(expectedByModel[device.id])
-            #expect(device.presets.count == 5)
+            #expect(device.presets.count == expectedNames.count)
             #expect(device.stockFrequencyResponse.count >= 17)
 
-            for i in 0..<5 {
+            for i in 0..<expectedNames.count {
                 let preset = device.presets[i]
                 totalPresets += 1
 
@@ -80,7 +81,41 @@ struct AcousticPresetsTests {
             }
         }
 
-        #expect(totalPresets == 15)
+        #expect(totalPresets == 16)
+    }
+
+    @Test("Headphone (1) 06 GAME preset matches target deltas relative to HARMAN (1)")
+    func headphone1GamePresetMatchesTargetCurve() throws {
+        let db = try AcousticProfileRepository().loadDatabase()
+        let hp1 = try #require(db.device(for: .headphone1))
+        let harman = try #require(hp1.presets.first(where: { $0.id == "harman-1" }))
+        let game = try #require(hp1.presets.first(where: { $0.id == "game-1" }))
+
+        #expect(game.code == "06")
+        #expect(game.name == "GAME")
+        #expect(game.bands.count <= 8)
+
+        func delta(at hz: Double) -> Double {
+            BiquadCalculator.evaluateCompositeEqDb(bands: game.bands, frequencyHz: hz)
+                - BiquadCalculator.evaluateCompositeEqDb(bands: harman.bands, frequencyHz: hz)
+        }
+
+        // Roughly -4 dB below 80 Hz
+        #expect((-4.5 ... -3.4).contains(delta(at: 20)))
+        #expect((-4.5 ... -3.4).contains(delta(at: 40)))
+        #expect((-4.2 ... -3.2).contains(delta(at: 63)))
+
+        // Roughly -2 dB around 250 Hz
+        #expect((-2.5 ... -1.5).contains(delta(at: 250)))
+
+        // Roughly +2 to +3 dB between 2 and 5 kHz
+        for hz in [2000.0, 2500.0, 3150.0, 4000.0, 5000.0] {
+            #expect((1.9 ... 3.1).contains(delta(at: hz)), "Expected +2..+3 dB delta at \(hz) Hz, got \(delta(at: hz))")
+        }
+
+        // Clip-free automatic preamp verified at both 44.1 kHz and 48 kHz
+        #expect(abs(BiquadCalculator.computeRequiredPreampDb(bands: game.bands, sampleRateHz: 48000) - game.preampDb) < 1e-9)
+        #expect(abs(BiquadCalculator.computeRequiredPreampDb(bands: game.bands, sampleRateHz: 44100) - game.preampDb) < 1e-9)
     }
 
     @Test("Flagship presets correct measured stock flaws for each model")

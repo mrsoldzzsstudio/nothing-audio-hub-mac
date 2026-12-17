@@ -1,4 +1,5 @@
 import AppKit
+import NothingAudioHubCore
 import SwiftUI
 
 /// Manages the menu bar `NSStatusItem`, `NSPopover`, right-click quick menu, and About `NSWindow`.
@@ -143,8 +144,21 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
 
     private func clearInitialPopoverFocus() {
         guard let window = popover.contentViewController?.view.window else { return }
+        clearInitialWindowFocus(window)
+    }
+
+    /// Removes automatic initial control focus when a popover or window opens while preserving Tab navigation.
+    private func clearInitialWindowFocus(_ window: NSWindow) {
         window.initialFirstResponder = nil
         window.makeFirstResponder(nil)
+        DispatchQueue.main.async { [weak window] in
+            window?.initialFirstResponder = nil
+            window?.makeFirstResponder(nil)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak window] in
+            window?.initialFirstResponder = nil
+            window?.makeFirstResponder(nil)
+        }
     }
 
     func closePopover() {
@@ -169,7 +183,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
 
         let statusTitle = controller.isHardwareConnected
             ? "\(controller.selectedModel.displayName) · \(controller.deviceState.battery.formatHeadline())"
-            : "Headphone not connected"
+            : (controller.selectedModel == .ear3 ? ConnectionGuard.hintEarbudsNotConnected : ConnectionGuard.hintNotConnected)
         let headerItem = NSMenuItem(title: statusTitle, action: nil, keyEquivalent: "")
         headerItem.isEnabled = false
         menu.addItem(headerItem)
@@ -237,6 +251,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
         if let existing = aboutWindow {
             NSApp.activate(ignoringOtherApps: true)
             existing.makeKeyAndOrderFront(nil)
+            clearInitialWindowFocus(existing)
             return
         }
 
@@ -246,11 +261,13 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
         window.title = "About Nothing Audio Hub"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
+        window.initialFirstResponder = nil
         window.center()
         aboutWindow = window
 
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
+        clearInitialWindowFocus(window)
     }
 
     private func quitApp() {

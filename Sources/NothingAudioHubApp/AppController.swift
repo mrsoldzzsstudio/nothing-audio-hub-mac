@@ -912,7 +912,7 @@ final class AppController: NSObject, ObservableObject {
             noiseControl: .anc,
             ancStrength: model == .headphone1 ? .high : .adaptive,
             lowLatencyEnabled: false,
-            inEarDetectionEnabled: true
+            inEarDetectionEnabled: false
         )
     }
 }

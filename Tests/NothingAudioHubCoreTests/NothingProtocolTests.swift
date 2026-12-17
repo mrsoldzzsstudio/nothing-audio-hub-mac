@@ -195,6 +195,14 @@ struct NothingProtocolTests {
         #expect(ConnectionGuard.evaluateNotice(offlineHp1).message == "Headphone not connected")
         #expect(offlineHp1.battery.formatHeadline() == "-")
 
+        let offlineEar3 = LiveDeviceState(modelId: .ear3, transport: .preview, isHardwareConnected: false)
+        #expect(ConnectionGuard.evaluateNotice(offlineEar3).message == "Earbuds not connected")
+
+        let offlinePro = LiveDeviceState(modelId: .headphone1Pro, transport: .preview, isHardwareConnected: false)
+        let proNotice = ConnectionGuard.evaluateNotice(offlinePro)
+        #expect(proNotice.message.contains("beta"))
+        #expect(proNotice.message.contains("Headphone not connected"))
+
         let busyHp1 = LiveDeviceState(modelId: .headphone1, controlChannelBusy: true)
         #expect(ConnectionGuard.evaluateNotice(busyHp1).message.contains("Close Nothing X on your phone"))
 
