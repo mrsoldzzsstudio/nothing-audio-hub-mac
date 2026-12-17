@@ -98,6 +98,8 @@ public final class RealtimePeqProcessor: @unchecked Sendable {
 
     /// Updates the EQ bands, preamp, bypass state, and sample rate from any control/UI thread.
     /// Safe to call while the Core Audio IOProc is actively running.
+    /// Always ensures clip-free preamp attenuation at `sampleRateHz` (even if an explicit preamp from
+    /// another sample rate like 48 kHz was supplied, the safer attenuation is chosen).
     public func configure(
         bands: [PeqBand],
         preampDb: Double? = nil,
@@ -139,6 +141,16 @@ public final class RealtimePeqProcessor: @unchecked Sendable {
         )
         staged.resetStates = resetFilterStates || rateChanged
         os_unfair_lock_unlock(&configLock)
+    }
+
+    /// Returns a snapshot of the currently staged sample rate and normalized biquad coefficients (for verification/tests).
+    public func snapshotStagedConfiguration() -> (sampleRateHz: Double, preampDb: Double, coefficients: [BiquadCoefficients]) {
+        os_unfair_lock_lock(&configLock)
+        let sr = staged.sampleRateHz
+        let preamp = staged.preampDb
+        let c = staged.coeffs
+        os_unfair_lock_unlock(&configLock)
+        return (sr, preamp, [c.0, c.1, c.2, c.3, c.4, c.5, c.6, c.7])
     }
 
     /// Resets telemetry counters from a control thread.
@@ -410,6 +422,7 @@ public final class RealtimePeqProcessor: @unchecked Sendable {
                 if shouldReset {
                     resetFilterStatesAudioThread()
                     updateTimingConstants(sampleRateHz: active.sampleRateHz)
+                    currentPreampLinear = active.preampLinear
                 }
             }
             os_unfair_lock_unlock(&configLock)

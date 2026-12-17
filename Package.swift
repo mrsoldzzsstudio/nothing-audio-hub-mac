@@ -16,6 +16,10 @@ let package = Package(
             targets: ["NothingAudioHubHardware"]
         ),
         .executable(
+            name: "NothingAudioHubApp",
+            targets: ["NothingAudioHubApp"]
+        ),
+        .executable(
             name: "Phase1Harness",
             targets: ["Phase1Harness"]
         ),
@@ -41,6 +45,20 @@ let package = Package(
                 .linkedFramework("CoreAudio"),
                 .linkedFramework("AudioToolbox"),
                 .linkedFramework("AppKit"),
+            ]
+        ),
+        .executableTarget(
+            name: "NothingAudioHubApp",
+            dependencies: [
+                "NothingAudioHubCore",
+                "NothingAudioHubHardware",
+            ],
+            linkerSettings: [
+                .linkedFramework("SwiftUI"),
+                .linkedFramework("AppKit"),
+                .linkedFramework("ServiceManagement"),
+                .linkedFramework("IOBluetooth"),
+                .linkedFramework("CoreAudio"),
             ]
         ),
         .executableTarget(

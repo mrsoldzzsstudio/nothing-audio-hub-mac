@@ -35,6 +35,13 @@ public final class AcousticProfileRepository {
         let url: URL
         if let explicitURL, FileManager.default.fileExists(atPath: explicitURL.path) {
             url = explicitURL
+        } else if let directMainRes = Bundle.main.url(forResource: "acoustic_profiles", withExtension: "json") {
+            url = directMainRes
+        } else if let nestedBundleURL = Bundle.main.resourceURL?.appendingPathComponent("NothingAudioHub_NothingAudioHubCore.bundle"),
+                  let nestedBundle = Bundle(url: nestedBundleURL),
+                  let nestedJSON = nestedBundle.url(forResource: "acoustic_profiles", withExtension: "json")
+        {
+            url = nestedJSON
         } else if let bundledURL = Bundle.module.url(forResource: "acoustic_profiles", withExtension: "json") {
             url = bundledURL
         } else {

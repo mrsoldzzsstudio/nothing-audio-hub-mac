@@ -128,6 +128,56 @@ struct RealtimeDspTests {
         }
     }
 
+    @Test("Reconfiguring sample rate recalculates biquad coefficients and preserves exact response on 48k -> 44.1k -> 96k transitions")
+    func sampleRateRecalculationUpdatesCoefficientsAndResponse() throws {
+        let db = try AcousticProfileRepository().loadDatabase()
+        let hp1 = try #require(db.device(for: .headphone1))
+        let bands = hp1.presets[0].bands // 01 SOUNDGUYS HOUSE (includes 4000 Hz Q=3.2 PK and 10500 Hz HS)
+
+        let processor = RealtimePeqProcessor(sampleRateHz: 48000.0)
+
+        // 1. Initial configuration at 48 kHz
+        processor.configure(bands: bands, preampDb: nil, sampleRateHz: 48000.0, enabled: true, resetFilterStates: true)
+        let cfg48 = processor.snapshotStagedConfiguration()
+        #expect(cfg48.sampleRateHz == 48000.0)
+
+        // 2. Device starts/restarts at 44.1 kHz (Nothing Headphone (1) Bluetooth A2DP)
+        processor.configure(bands: bands, preampDb: nil, sampleRateHz: 44100.0, enabled: true, resetFilterStates: true)
+        let cfg44 = processor.snapshotStagedConfiguration()
+        #expect(cfg44.sampleRateHz == 44100.0)
+
+        // Every non-identity band coefficient MUST differ between 48 kHz and 44.1 kHz
+        for i in 0..<bands.count {
+            let expected44 = BiquadCalculator.computeCoefficients(band: bands[i], sampleRateHz: 44100.0)
+            #expect(cfg44.coefficients[i] == expected44)
+            #expect(cfg44.coefficients[i] != cfg48.coefficients[i], "Band \(i) coefficients did not update from 48k to 44.1k")
+        }
+
+        // Verify actual time-domain filtering at 44.1 kHz (4000 Hz narrow PK and 14000 Hz HS where 48k vs 44.1k differ visibly)
+        for (rate, probeHz) in [(44100.0, 4000.0), (44100.0, 14000.0), (96000.0, 4000.0), (96000.0, 14000.0), (48000.0, 4000.0)] {
+            processor.configure(bands: bands, preampDb: nil, sampleRateHz: rate, enabled: true, resetFilterStates: true)
+            let staged = processor.snapshotStagedConfiguration()
+            #expect(staged.sampleRateHz == rate)
+
+            let n = Int(rate * 0.4)
+            let amp: Float = 0.25
+            var inL = [Float](repeating: 0, count: n)
+            var inR = [Float](repeating: 0, count: n)
+            for i in 0..<n {
+                let s = amp * Float(sin(2.0 * Double.pi * probeHz * Double(i) / rate))
+                inL[i] = s
+                inR[i] = s
+            }
+
+            let (outL, _) = processor.processStereoArrays(left: inL, right: inR)
+            let start = n / 2
+            let measuredDb = 20.0 * log10(rms(outL[start..<n]) / rms(inL[start..<n]))
+            let expectedDb = BiquadCalculator.evaluateCompositeEqDb(bands: bands, frequencyHz: probeHz, sampleRateHz: rate) + staged.preampDb
+            #expect(abs(measuredDb - expectedDb) < 0.15, "Mismatch at sr=\(rate) Hz, freq=\(probeHz) Hz: got \(measuredDb), expected \(expectedDb)")
+            #expect(processor.snapshotTelemetry().currentSampleRateHz == rate)
+        }
+    }
+
     private func rms(_ slice: ArraySlice<Float>) -> Double {
         var sumSq = 0.0
         for s in slice {

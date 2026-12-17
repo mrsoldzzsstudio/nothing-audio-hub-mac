@@ -70,6 +70,12 @@ public enum NothingProtocol {
     public static let replyFirmware: UInt16 = 0x4042
     public static let replyFlatEqSwitch: UInt16 = 0x4060
 
+    // Write ACK command IDs (device -> host)
+    public static let ackSetInEar: UInt16 = 0x7004
+    public static let ackSetAnc: UInt16 = 0x700F
+    public static let ackSetEqSlot: UInt16 = 0x701F
+    public static let ackSetLowLatency: UInt16 = 0x7040
+
     // Unsolicited push notification command IDs (device -> host, header 55 00 01)
     public static let pushAnc: UInt16 = 0xE003
     public static let pushBattery: UInt16 = 0xE007
@@ -488,6 +494,19 @@ public enum NothingProtocol {
         if let eqSlot = parseEqSlot(frame) {
             state.onboardEq = eqSlot
             return (true, "OnboardEq=\(eqSlot)")
+        }
+
+        switch frame.commandId {
+        case ackSetAnc:
+            return (false, "AckSetAnc(status=\(frame.payload.first.map(String.init) ?? "none"))")
+        case ackSetInEar:
+            return (false, "AckSetInEar(status=\(frame.payload.first.map(String.init) ?? "none"))")
+        case ackSetLowLatency:
+            return (false, "AckSetLowLatency(status=\(frame.payload.first.map(String.init) ?? "none"))")
+        case ackSetEqSlot:
+            return (false, "AckSetEqSlot(status=\(frame.payload.first.map(String.init) ?? "none"))")
+        default:
+            break
         }
 
         let cmdHex = String(format: "0x%04X", frame.commandId)

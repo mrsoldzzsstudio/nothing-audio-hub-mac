@@ -525,15 +525,24 @@ public final class ProcessTapEqEngine: @unchecked Sendable {
             guard let self else { return }
             self.currentBands = bands
             self.currentPreampDb = preampDb
-            let sr = self.activeSession?.sampleRateHz ?? 48000.0
-            self.processor.configure(
-                bands: bands,
-                preampDb: preampDb,
-                sampleRateHz: sr,
-                enabled: true,
-                resetFilterStates: false
-            )
-            self.log("Updated EQ parameters (\(bands.count) bands, sr=\(Int(sr)) Hz).")
+            if let liveSR = self.activeSession?.sampleRateHz {
+                self.processor.configure(
+                    bands: bands,
+                    preampDb: preampDb,
+                    sampleRateHz: liveSR,
+                    enabled: true,
+                    resetFilterStates: false
+                )
+                let staged = self.processor.snapshotStagedConfiguration()
+                self.log(String(
+                    format: "Recalculated biquad coefficients for live %.0f Hz (%d bands, preamp %.1f dB).",
+                    staged.sampleRateHz,
+                    bands.count,
+                    staged.preampDb
+                ))
+            } else {
+                self.log("Staged EQ parameters (\(bands.count) bands; biquads will be computed for live device sample rate on start).")
+            }
         }
     }
 
@@ -830,7 +839,7 @@ public final class ProcessTapEqEngine: @unchecked Sendable {
         let tapBufFrames = CoreAudioHelpers.uint32Property(objectID: newAggID, selector: kAudioDevicePropertyBufferFrameSize) ?? 256
         let outBufFrames = CoreAudioHelpers.uint32Property(objectID: target.deviceID, selector: kAudioDevicePropertyBufferFrameSize) ?? 256
 
-        // 3. Configure real-time 8-band DF2T PEQ processor at exact live sample rate
+        // 3. Configure real-time 8-band DF2T PEQ processor at exact live aggregate sample rate
         processor.configure(
             bands: currentBands,
             preampDb: currentPreampDb,
@@ -839,6 +848,13 @@ public final class ProcessTapEqEngine: @unchecked Sendable {
             resetFilterStates: true
         )
         processor.resetTelemetry()
+        let liveCfg = processor.snapshotStagedConfiguration()
+        log(String(
+            format: "Calculated biquad coefficients for live device rate %.0f Hz (%d bands, preamp %.1f dB).",
+            liveCfg.sampleRateHz,
+            currentBands.count,
+            liveCfg.preampDb
+        ))
 
         // 4. Create lock-free SPSC ring buffer & shared DualTapIOContext
         let baseBuf = max(tapBufFrames, outBufFrames)
